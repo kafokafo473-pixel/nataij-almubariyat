@@ -3,40 +3,70 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>نتائج المباريات اليوم</title>
+<title>نتائج المباريات اليوم - مباشر</title>
 <style>
-body{font-family:Arial;background:#f2f2f2;margin:0}
-header{background:#0a7a42;color:white;text-align:center;padding:20px}
-h1{margin:0}
-.container{max-width:800px;margin:auto;padding:15px}
-.match{background:white;border-radius:10px;padding:15px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 5px #ccc}
-.team{font-weight:bold;font-size:18px}
-.score{background:#0a7a42;color:white;padding:8px 15px;border-radius:20px;font-size:20px}
-.date{color:#666;font-size:14px;text-align:center}
-.news{background:white;padding:15px;border-radius:10px;margin-top:20px}
-footer{background:#222;color:white;text-align:center;padding:15px;margin-top:20px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;padding:15px}
+.header{background:linear-gradient(135deg,#16a34a,#15803d);padding:20px;border-radius:15px;text-align:center;margin-bottom:15px}
+.header h1{font-size:24px}
+.header p{font-size:13px;opacity:.9}
+.live-badge{background:#ef4444;color:#fff;padding:3px 10px;border-radius:20px;font-size:12px;display:inline-block;margin-top:8px}
+.card{background:#1e293b;border-radius:12px;padding:15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.team{flex:1;text-align:center;font-weight:bold;font-size:14px}
+.team img{width:32px;height:32px;display:block;margin:0 auto 5px;object-fit:contain}
+.score{font-size:22px;font-weight:900;background:#0f172a;padding:8px 14px;border-radius:10px;min-width:90px;text-align:center}
+.status{font-size:11px;text-align:center;color:#fbbf24;margin-top:4px}
+.league{font-size:12px;color:#94a3b8;margin-bottom:15px;margin-top:20px;font-weight:bold}
+.loading{text-align:center;padding:30px;color:#94a3b8}
+button{background:#16a34a;color:#fff;border:none;padding:10px 20px;border-radius:10px;font-weight:bold;width:100%;margin-top:10px}
 </style>
 </head>
 <body>
-<header>
+<div class="header">
 <h1>⚽ نتائج المباريات اليوم</h1>
-<p>نتائج ومواعيد مباريات اليوم والغد</p>
-</header>
-<div class="container">
-<h2>نتائج اليوم</h2>
-<div class="match"><span class="team">المغرب</span><span class="score">2 - 1</span><span class="team">السنغال</span></div>
-<div class="date">الدوري المغربي - انتهت المباراة</div>
-<div class="match"><span class="team">ريال مدريد</span><span class="score">3 - 0</span><span class="team">برشلونة</span></div>
-<div class="date">الدوري الإسباني - انتهت المباراة</div>
-<h2>مواعيد الغد</h2>
-<div class="match"><span class="team">مانشستر سيتي</span><span class="score">20:00</span><span class="team">ليفربول</span></div>
-<div class="date">الدوري الإنجليزي - غدا</div>
-<div class="news">
-<h3>آخر الأخبار</h3>
-<p>المنتخب المغربي يستعد للمباراة القادمة، والجماهير تنتظر نتيجة كبيرة.</p>
-<p>تابع معنا كل يوم نتائج المباريات ومواعيدها والقنوات الناقلة.</p>
+<p>نتائج حقيقية - كتتبدل أوتوماتيك كل دقيقة</p>
+<span class="live-badge">● مباشر LIVE</span>
 </div>
-</div>
-<footer>جميع الحقوق محفوظة © 2026 - نتائج المباريات اليوم</footer>
+<button onclick="loadMatches()">🔄 حدّث النتائج دابا</button>
+<div id="matches"><div class="loading">كنجيبو ليك النتائج الحقيقية... ⏳</div></div>
+<div id="lastUpdate" style="text-align:center;font-size:12px;color:#94a3b8;margin-top:10px"></div>
+<script>
+async function loadMatches(){
+  const leagues=[
+    {code:'esp.1',name:'🇪🇸 الدوري الإسباني'},
+    {code:'eng.1',name:'🏴󐁧󐁢󐁥󐁮󐁧󐁿 الدوري الإنجليزي'},
+    {code:'ita.1',name:'🇮🇹 الدوري الإيطالي'},
+    {code:'ger.1',name:'🇩🇪 الدوري الألماني'},
+    {code:'fra.1',name:'🇫🇷 الدوري الفرنسي'},
+    {code:'ned.1',name:'🇳🇱 الدوري الهولندي'},
+    {code:'por.1',name:'🇵🇹 الدوري البرتغالي'}
+  ];
+  let html='';
+  for(let lg of leagues){
+    try{
+      const res=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.code}/scoreboard`);
+      const data=await res.json();
+      if(data.events && data.events.length>0){
+        html+=`<div class="league">${lg.name} - ${data.events.length} مباراة</div>`;
+        data.events.forEach(ev=>{
+          const home=ev.competitions[0].competitors[0];
+          const away=ev.competitions[0].competitors[1];
+          const status=ev.status.type.state;
+          let statusText=ev.status.displayClock||ev.status.type.detail;
+          if(status==='in') statusText='🔴 مباشر - '+statusText;
+          else if(status==='pre') statusText='🕐 '+ev.status.type.detail;
+          else if(status==='post') statusText='✅ انتهت';
+          html+=`<div class="card"><div class="team"><img src="${home.team.logo}" onerror="this.style.display='none'">${home.team.displayName}</div><div><div class="score">${home.score||0} - ${away.score||0}</div><div class="status">${statusText}</div></div><div class="team"><img src="${away.team.logo}" onerror="this.style.display='none'">${away.team.displayName}</div></div>`;
+        });
+      }
+    }catch(e){}
+  }
+  if(html==='') html='<div class="loading">ما كاين حتى مباراة اليوم فهاد الدوريات، جرب من بعد شوية.<br>الموقع خدام أوتوماتيك.</div>';
+  document.getElementById('matches').innerHTML=html;
+  document.getElementById('lastUpdate').innerText='آخر تحديث: '+new Date().toLocaleTimeString('ar-MA');
+}
+loadMatches();
+setInterval(loadMatches,60000);
+</script>
 </body>
 </html>
